@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/
+synth/
+runs/*/grader.pt
+weights/
+*.pth

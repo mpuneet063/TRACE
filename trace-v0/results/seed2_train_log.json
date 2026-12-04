@@ -1,0 +1,52 @@
+{
+  "args": {
+    "synth": "../work/synth3",
+    "weights": "../work/weights/mobilenetv3_large_100_ra-f55367f5.pth",
+    "out": "../work/v3_s2",
+    "epochs": 6,
+    "size": 160,
+    "bs": 32,
+    "lr": 0.0003,
+    "seed": 2
+  },
+  "n_train": 1080,
+  "n_val": 120,
+  "log": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5217417961720264,
+      "synth_val_acc": 0.9666666666666667,
+      "sec": 28.13799738883972
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2029963673064203,
+      "synth_val_acc": 0.975,
+      "sec": 30.41641092300415
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.15751673811764427,
+      "synth_val_acc": 0.9833333333333333,
+      "sec": 29.56511163711548
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.10851227842045552,
+      "synth_val_acc": 0.9833333333333333,
+      "sec": 30.69900631904602
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.10956926451939525,
+      "synth_val_acc": 0.9833333333333333,
+      "sec": 30.313859701156616
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.08497628236584591,
+      "synth_val_acc": 0.9833333333333333,
+      "sec": 30.653320789337158
+    }
+  ]
+}
