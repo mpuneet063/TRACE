@@ -1,80 +1,97 @@
-# **TRACE**: Tracking & Rendering for Automated Citrus Evaluation
+# TRACE: Tracking & Rendering for Automated Citrus Evaluation
 
-This model trains a citrus quality grader **only on synthetic Blender renders**, then tests it zero-shot on real photographs from an industrial lemon quality-control dataset.
+TRACE is a small-scale, simulation-first pipeline for citrus grading on a conveyor:
 
-This is v0, a one-day proof of concept. Everything runs on a 2-core CPU.
+1. **Simulate** how fruit move on the line.
+2. **Render** the result photorealistically.
+3. **Grade** the fruit with a model trained only on synthetic images.
 
-![results](docs/results.png)
+Two parts work today:
 
-## Result
+- **Phase 1, mechanics and simulation:** a discrete element model (DEM) of oranges dropping onto a moving belt, written in Python and Numba, checked against hand calculations and rendered in Blender.
+- **Phase 3, grading:** a mould detector trained only on Blender renders, scoring AUC 0.82 on real lemon photos it never saw (see [`trace-v0/`](trace-v0/README.md)).
 
-Task: flag mouldy fruit (reject) against clean fruit (accept). Test set: 2,270 real lemon images of 35 fruits, 264 of them mouldy. No real image was used for training, model selection or threshold tuning.
+![Simulated oranges on a conveyor belt](simulation/preview.gif)
 
-| | Value |
-|---|---|
-| ROC AUC, ensemble of 3 seeds | **0.82** (95% CI 0.76–0.87, bootstrap over fruit) |
-| ROC AUC, individual seeds | 0.81 ± 0.04 (0.85, 0.81, 0.77) |
-| At the default threshold (p = 0.5) | catches 89% of mouldy images, keeps 55% of clean ones (balanced accuracy 0.72) |
-| Catching 90% of mould costs | 46% of clean lemons wrongly rejected |
-| All rot (mould + gangrene) vs clean | AUC 0.72 |
-| Accuracy on held-out *synthetic* images | 96–98% |
+*Full video: [`simulation/simulation.mp4`](simulation/simulation.mp4) (11 s, 1280 × 720, 30 fps). The motion comes from the physics model; Blender only draws it.*
 
-The gap between 96–98% on synthetic data and 0.82 AUC on real photos is the **sim-to-real gap**. This project exists to measure and close it. The real-data target is 95%.
+## Phase 1: fruit on a conveyor belt
 
-## How it works
+### What is simulated
 
-**1. Procedural generator** (`gen/citrus.py`, Blender 5.3 as a Python module, Cycles on CPU, about 2 s per image)
-- **Varieties:** lemon (elongated, with pointed ends), orange and mandarin, with randomised size, shape, lumpiness, colour, peel pores, stem scar and style scar.
-- **Defects** are drawn from parameters, so **every label is exact by construction**:
-  - mould: patchy grey-green or white mycelium, matte and fuzzy, with shrivelling;
-  - soft rot: brown, water-soaked;
-  - minor marks (small blemishes, scars, green patches) on *both* grades, so "any mark" is not a shortcut the model can learn.
-- **Randomised:** 1–3 area lights at 3500–7000 K, camera height, tilt and lens, end-on versus side views, and backgrounds (pure black, rubber and green conveyor belts, wood, cloth, white).
+Twenty oranges, 32–40 mm in radius, fall 150 mm from a feeder onto a rubber belt moving at 0.3 m/s. The feeder releases them at uneven intervals. Each orange is a sphere moving in the vertical plane along the belt, and every contact (fruit on belt, fruit on fruit) uses the Hertz–Mindlin model, the same family as EDEM's default:
 
-**2. Grader** (`train/grade.py`): an ImageNet-pretrained MobileNetV3-Large (timm), fine-tuned on 1,200 renders (half accept, half reject) for 6 epochs at 160 px, with strong colour, blur and geometry augmentation. The last epoch is kept, because there are no real labels to select with.
+- **Normal force:** a Hertz spring, F = (4/3) E\* √R\* δ^(3/2), plus a damper set from the coefficient of restitution e. Here δ is the overlap between the two bodies, E\* their effective Young's modulus and R\* their effective radius.
+- **Tangential force:** a Mindlin spring plus damper, capped by Coulomb friction μF_n, where μ is the sliding friction coefficient and F_n the normal force.
+- **Rolling resistance:** a constant torque μ_r F_n R that opposes rotation, where μ_r is the rolling resistance coefficient and R the fruit radius.
+- **Integration:** velocity Verlet with a time step of about 0.1 ms (about 1/100 of an impact), compiled with Numba. The 11 s run takes under a second.
 
-**3. Zero-shot test** (`eval/eval_lemons.py`, `eval/ensemble.py`): image labels come from the dataset's region annotations.
-- mould = image has a `mould` region;
-- clean = no `mould` or `gangrene` region (small blemishes and spots are allowed, as in Class I/II produce).
+### Checks against hand calculations
 
-## What moved the number
+`dem/run_belt.py` runs these checks before the feeder run. The hand calculations are in [`mechanics/calcs.ipynb`](mechanics/calcs.ipynb).
 
-| Change to the *generator* (no real labels involved) | Mould AUC on real |
-|---|---|
-| v1: 300 renders, smooth idealised peel | 0.70 |
-| v2: 1,200 renders, plus stem scars, peel pores, end-on views, lumpier shapes and brighter lemons. The v1 model was rejecting real clean lemons seen end-on, because of the dark stem scar. | 0.80 ± 0.06 per seed |
-| v3: the first defect patch always faces the camera. In v2, some "reject" renders had the defect on the hidden side, which is label noise. Synthetic accuracy rose from 82% to 97%. | **0.81 ± 0.04 per seed; ensemble 0.82** |
+| Check | Expected | Simulation |
+| --- | --- | --- |
+| Single fruit placed on the belt, no rolling resistance: final speed | 2V/7 = 0.0857 m/s, for a solid sphere (V = belt speed) | 0.0857 m/s |
+| Same, with rolling resistance μ_r = 0.23: time to reach belt speed | V/(μ_r g) = 0.132 s | 0.131 s |
+| 150 mm drop onto the belt: contact time and peak force | Hertz contact lengthened by damping | 13.9 ms, 68.9 N |
+| Feeder run: peak contact force per fruit | | 55–84 N |
 
-One thing tried and dropped: re-estimating BatchNorm statistics on the unlabelled real images (AdaBN). It improved calibration but lowered AUC to 0.66.
+### What the simulation shows
 
-## Limitations (honest list)
+- **Fruit don't move with the belt straight away.** After a 150 mm drop, a fruit bounces and rolls for a median 0.23 s (at most 0.40 s) and travels a median 63 mm (at most 147 mm) before it reaches belt speed. A camera or pick zone placed closer to the feeder sees fruit that are still moving relative to the belt.
+- **Heavier fruit hit harder.** Peak contact forces range from 55 N to 84 N across the 124–234 g fruit, which sets the bruising risk at the transfer point.
 
-- **Only 35 physical fruits**, each photographed many times, so the confidence intervals are wide. They are computed by resampling fruits, not images.
-- **Seed variance is real** (AUC 0.77–0.85), and there is no real validation set to choose between seeds. That's why the reported result is the ensemble.
-- **The false-reject rate is too high for a packhouse.** At 90% mould recall, 46% of clean lemons are rejected.
-- **Some label noise in the "clean" set.** A few lemons labelled clean show a whitish residue that looks like early mould.
-- **Image level only.** There's no detection, tracking or conveyor yet; each image holds one fruit on a black background.
+### Inputs
 
-## Next (the full TRACE plan)
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Fruit Young's modulus, Poisson's ratio | 0.584 MPa, 0.24 | Namdari Gharaghani 2018 |
+| Fruit radius, density | 36 ± 2 mm, 900 kg/m³ | Typical orange; density **assumed** |
+| Fruit–belt friction μ, rolling resistance μ_r | tan 15° = 0.27, tan 13° = 0.23 | Published friction and rolling angles for oranges |
+| Belt Young's modulus, Poisson's ratio | 5 MPa, 0.49 | **Assumed** (rubber) |
+| Restitution e | 0.5 | **Assumed** |
+| Fruit–fruit friction, rolling resistance | 0.3, 0.05 | **Assumed** |
+| Belt speed, drop height | 0.3 m/s, 150 mm | **Assumed** scenario |
 
-1. Generator realism: finer mould micro-texture, wet rot, peel scale variation, and rendering on a GPU (Kaggle) for 10× more data.
-2. **DEM** fruit-on-conveyor dynamics (Altair EDEM Student), feeding poses into Blender.
-3. Multi-fruit belt **videos** with exact ground-truth tracks: a detector plus ByteTrack, a per-fruit grade vote across views, belt-speed estimation and pick-time prediction for a delta robot.
-4. More real test domains: smartphone orange datasets and factory-line citrus video. This tests whether the method is **environment-agnostic** as well as product-agnostic.
+The assumed values are the ones to measure on a real rig: e from a drop test, μ from a tilting plane and μ_r from the rolling angle.
 
-## Reproduce
+### Run it
 
 ```bash
-pip install -r requirements.txt
-bash run_all.sh          # downloads data + weights, renders, trains 3 seeds, evaluates, draws the figure
+pip install numpy numba
+cd dem
+python run_belt.py        # runs the checks, then the feeder run; writes belt_run.npz
 ```
 
-Outputs from this run are in `results/`: per-seed metrics and training logs, ensemble metrics, and per-image scores.
+To render, open a Blender scene saved next to `belt_run.npz`, containing an object named `Orange` (radius 36 mm), and run `dem/import_run.py` in the Scripting tab. It keyframes one orange per fruit from the simulation.
 
-## Credits
+### Limitations
 
-- Real test data: **Lemons quality control dataset**, Maciej Adamiak, SoftwareMill with Amplus (2020), MIT licence, DOI [10.5281/zenodo.3965568](https://doi.org/10.5281/zenodo.3965568). It is used for evaluation only and not redistributed here.
-- Backbone weights: `mobilenetv3_large_100` from [timm](https://github.com/huggingface/pytorch-image-models).
-- Rendering: [Blender](https://www.blender.org/) (`bpy`).
+- **2D:** fruit move only in the vertical plane along the belt and can't drift sideways. Fruit are spheres.
+- **Uncalibrated:** four parameters are assumed until measured.
+- **No cross-check against EDEM yet.**
+
+## Phase 3: grading from synthetic data (v0)
+
+A MobileNetV3 trained only on 1,200 procedural Blender renders scores **AUC 0.82** (95% CI 0.76–0.87) at detecting mould on 2,270 real lemon images from 35 fruit, with no real image used for training. Details, iterations, limitations and how to reproduce it are in [`trace-v0/README.md`](trace-v0/README.md).
+
+## Repository layout
+
+```
+mechanics/calcs.ipynb    hand calculations (impact, belt pick-up, rolling, vibration)
+dem/physics.py           contact model and time loop (Numba)
+dem/run_belt.py          inputs, checks, feeder run -> belt_run.npz
+dem/import_run.py        Blender script: keyframes the simulated fruit
+simulation/              rendered video, preview GIF and still frame
+trace-v0/                synthetic-data grader (phase 3, v0)
+```
+
+## Next
+
+1. Calibrate the assumed parameters against measurements.
+2. Extend the DEM to 3D, with fruit built from clusters of spheres, and cross-check it against EDEM.
+3. Render the top-down grading camera, and grade each fruit from several views as it rolls.
+4. Add tracking and pick-time prediction for a delta robot.
 
 MIT licence. Puneet Mishra, 2026.
