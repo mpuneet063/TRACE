@@ -10,11 +10,10 @@ Two parts work today:
 
 - **Phase 1, mechanics and simulation:** a discrete element model (DEM) of oranges dropping onto a moving belt, written in Python and Numba, checked against hand calculations and rendered in Blender.
 - **Phase 3, grading:** a mould detector trained only on Blender renders, scoring AUC 0.82 on real lemon photos it never saw (see [`trace-v0/`](trace-v0/README.md)).
-
-![Simulated oranges on a conveyor belt](simulation/preview.gif)
-
-*Full video: [`simulation/simulation.mp4`](simulation/simulation.mp4) (11 s, 1280 × 720, 30 fps). The motion comes from the physics model; Blender only draws it.*
-
+<p align="center">
+  <img src="simulation/preview.gif" alt="Simulated oranges on a conveyor belt" width="720">
+</p>
+<p align="center"><em>Full video: <a href="simulation/simulation.mp4">simulation/simulation.mp4</a></em></p>
 ## Phase 1: fruit on a conveyor belt
 
 ### What is simulated
