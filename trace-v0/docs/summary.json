@@ -1,0 +1,260 @@
+{
+  "k": 30,
+  "fp_p_range": [
+    0.9947,
+    0.9998
+  ],
+  "tp_p_range": [
+    0.993,
+    0.9996
+  ],
+  "fp_fruit_counts": [
+    [
+      "0005",
+      6
+    ],
+    [
+      "0003",
+      6
+    ],
+    [
+      "0032",
+      4
+    ],
+    [
+      "0002",
+      3
+    ],
+    [
+      "0021",
+      2
+    ],
+    [
+      "0016",
+      2
+    ],
+    [
+      "0022",
+      1
+    ],
+    [
+      "0006",
+      1
+    ],
+    [
+      "0018",
+      1
+    ],
+    [
+      "0029",
+      1
+    ],
+    [
+      "0001",
+      1
+    ],
+    [
+      "0007",
+      1
+    ],
+    [
+      "0010",
+      1
+    ]
+  ],
+  "tp_fruit_counts": [
+    [
+      "0012",
+      10
+    ],
+    [
+      "0021",
+      7
+    ],
+    [
+      "0002",
+      6
+    ],
+    [
+      "0013",
+      3
+    ],
+    [
+      "0020",
+      2
+    ],
+    [
+      "0001",
+      2
+    ]
+  ],
+  "n_clean_fruits": 35,
+  "region_prevalence_fp": {
+    "mould": 0.0,
+    "gangrene": 0.0,
+    "illness": 0.7,
+    "blemish": 0.8666666666666667,
+    "dark_style_remains": 0.3333333333333333,
+    "pedicel": 0.5,
+    "artifact": 0.26666666666666666
+  },
+  "region_prevalence_all_clean": {
+    "mould": 0.0,
+    "gangrene": 0.0,
+    "illness": 0.6311066799601196,
+    "blemish": 0.7791625124626121,
+    "dark_style_remains": 0.19541375872382852,
+    "pedicel": 0.47357926221335994,
+    "artifact": 0.17048853439680958
+  },
+  "saliency": {
+    "final_5x5": {
+      "FP": {
+        "bg": 0.38712263653675716,
+        "edge": 0.12649617741505306,
+        "interior": 0.48638120492299397,
+        "bg_area": 0.8129856770833331,
+        "edge_area": 0.048869791666666655,
+        "interior_area": 0.13814453125,
+        "bg_enrichment": 0.4758661664078877,
+        "edge_enrichment": 2.626376623465526,
+        "interior_enrichment": 3.6664257135403684,
+        "illness: n_images": 21,
+        "illness: cam_mass_inside": 0.05665375284391281,
+        "illness: area_share_of_fruit": 0.0844947846086131,
+        "illness: peak_inside_rate": 0.2857142857142857,
+        "illness: enrichment_median": 3.5346584442334295,
+        "blemish: n_images": 26,
+        "blemish: cam_mass_inside": 0.08353674251254863,
+        "blemish: area_share_of_fruit": 0.11205832266682467,
+        "blemish: peak_inside_rate": 0.23076923076923078,
+        "blemish: enrichment_median": 4.470709699331968,
+        "dark_style_remains: n_images": 10,
+        "dark_style_remains: cam_mass_inside": 0.05111416401341558,
+        "dark_style_remains: area_share_of_fruit": 0.03494984234882146,
+        "dark_style_remains: peak_inside_rate": 0.2,
+        "dark_style_remains: enrichment_median": 7.759620253590571,
+        "pedicel: n_images": 15,
+        "pedicel: cam_mass_inside": 0.0049961865784401505,
+        "pedicel: area_share_of_fruit": 0.0059686097272247905,
+        "pedicel: peak_inside_rate": 0.0,
+        "pedicel: enrichment_median": 5.662407279014587,
+        "artifact: n_images": 8,
+        "artifact: cam_mass_inside": 0.0007401812376883754,
+        "artifact: area_share_of_fruit": 0.001687711440948896,
+        "artifact: peak_inside_rate": 0.0,
+        "artifact: enrichment_median": 2.0302723348140717
+      },
+      "TP": {
+        "bg": 0.3990302562713623,
+        "edge": 0.13656681751211483,
+        "interior": 0.4644029180208842,
+        "bg_area": 0.8524869791666666,
+        "edge_area": 0.04525130208333335,
+        "interior_area": 0.10226171875,
+        "bg_enrichment": 0.468232741272649,
+        "edge_enrichment": 3.0336854892483425,
+        "interior_enrichment": 4.595515784399118,
+        "mould: n_images": 30,
+        "mould: cam_mass_inside": 0.4943520317475001,
+        "mould: area_share_of_fruit": 0.8578726317693204,
+        "mould: peak_inside_rate": 0.9666666666666667,
+        "mould: enrichment_median": 4.730971092895849,
+        "illness: n_images": 13,
+        "illness: cam_mass_inside": 0.006613822904630349,
+        "illness: area_share_of_fruit": 0.010449720307618936,
+        "illness: peak_inside_rate": 0.07692307692307693,
+        "illness: enrichment_median": 3.023653104901314,
+        "blemish: n_images": 17,
+        "blemish: cam_mass_inside": 0.019252776943818283,
+        "blemish: area_share_of_fruit": 0.03210990155850685,
+        "blemish: peak_inside_rate": 0.0,
+        "blemish: enrichment_median": 3.7405723617190407,
+        "pedicel: n_images": 2,
+        "pedicel: cam_mass_inside": 0.0012516451824922115,
+        "pedicel: area_share_of_fruit": 0.0025980378072129914,
+        "pedicel: peak_inside_rate": 0.0,
+        "pedicel: enrichment_median": 4.161287960078981,
+        "artifact: n_images": 1,
+        "artifact: cam_mass_inside": 0.002582766581326723,
+        "artifact: area_share_of_fruit": 0.005706134094151214,
+        "artifact: peak_inside_rate": 0.0,
+        "artifact: enrichment_median": 3.3059412240982056
+      }
+    },
+    "stride16_10x10": {
+      "FP": {
+        "bg": 0.4633412405848503,
+        "edge": 0.11803609604636828,
+        "interior": 0.41862265542149546,
+        "bg_area": 0.8129856770833331,
+        "edge_area": 0.048869791666666655,
+        "interior_area": 0.13814453125,
+        "bg_enrichment": 0.5734384775552186,
+        "edge_enrichment": 2.4726010068355504,
+        "interior_enrichment": 3.245866735533658,
+        "illness: n_images": 21,
+        "illness: cam_mass_inside": 0.07504972893530933,
+        "illness: area_share_of_fruit": 0.0844947846086131,
+        "illness: peak_inside_rate": 0.2857142857142857,
+        "illness: enrichment_median": 3.1538175212012396,
+        "blemish: n_images": 26,
+        "blemish: cam_mass_inside": 0.0781315141335094,
+        "blemish: area_share_of_fruit": 0.11205832266682467,
+        "blemish: peak_inside_rate": 0.38461538461538464,
+        "blemish: enrichment_median": 3.9403440457194367,
+        "dark_style_remains: n_images": 10,
+        "dark_style_remains: cam_mass_inside": 0.07082174746319651,
+        "dark_style_remains: area_share_of_fruit": 0.03494984234882146,
+        "dark_style_remains: peak_inside_rate": 0.6,
+        "dark_style_remains: enrichment_median": 10.545928243191304,
+        "pedicel: n_images": 15,
+        "pedicel: cam_mass_inside": 0.007858339297429968,
+        "pedicel: area_share_of_fruit": 0.0059686097272247905,
+        "pedicel: peak_inside_rate": 0.13333333333333333,
+        "pedicel: enrichment_median": 7.158703804016113,
+        "artifact: n_images": 8,
+        "artifact: cam_mass_inside": 0.00110659459096496,
+        "artifact: area_share_of_fruit": 0.001687711440948896,
+        "artifact: peak_inside_rate": 0.0,
+        "artifact: enrichment_median": 1.378617319278419
+      },
+      "TP": {
+        "bg": 0.4539782047271729,
+        "edge": 0.16248763327797253,
+        "interior": 0.38353415032227833,
+        "bg_area": 0.8524869791666666,
+        "edge_area": 0.04525130208333335,
+        "interior_area": 0.10226171875,
+        "bg_enrichment": 0.5317900323783128,
+        "edge_enrichment": 3.614608162973568,
+        "interior_enrichment": 3.7431209008653594,
+        "mould: n_images": 30,
+        "mould: cam_mass_inside": 0.43031123479207356,
+        "mould: area_share_of_fruit": 0.8578726317693204,
+        "mould: peak_inside_rate": 0.8,
+        "mould: enrichment_median": 3.993710168295089,
+        "illness: n_images": 13,
+        "illness: cam_mass_inside": 0.0075573465076628895,
+        "illness: area_share_of_fruit": 0.010449720307618936,
+        "illness: peak_inside_rate": 0.07692307692307693,
+        "illness: enrichment_median": 3.122806258317901,
+        "blemish: n_images": 17,
+        "blemish: cam_mass_inside": 0.017600318283417866,
+        "blemish: area_share_of_fruit": 0.03210990155850685,
+        "blemish: peak_inside_rate": 0.11764705882352941,
+        "blemish: enrichment_median": 4.854203590472264,
+        "pedicel: n_images": 2,
+        "pedicel: cam_mass_inside": 0.0010299569694325328,
+        "pedicel: area_share_of_fruit": 0.0025980378072129914,
+        "pedicel: peak_inside_rate": 0.0,
+        "pedicel: enrichment_median": 4.855360521210565,
+        "artifact: n_images": 1,
+        "artifact: cam_mass_inside": 0.003702520625665784,
+        "artifact: area_share_of_fruit": 0.005706134094151214,
+        "artifact: peak_inside_rate": 0.0,
+        "artifact: enrichment_median": 4.739226400852203
+      }
+    }
+  }
+}
