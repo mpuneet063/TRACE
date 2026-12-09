@@ -74,7 +74,73 @@ To render, open a Blender scene saved next to `belt_run.npz`, containing an obje
 
 ## Phase 3: grading from synthetic data (v0)
 
-A MobileNetV3 trained only on 1,200 procedural Blender renders scores **AUC 0.82** (95% CI 0.76–0.87) at detecting mould on 2,270 real lemon images from 35 fruit, with no real image used for training. Details, iterations, limitations and how to reproduce it are in [`trace-v0/README.md`](trace-v0/README.md).
+A mould detector trained **only on synthetic Blender renders** is tested, unchanged, on real photos from an industrial lemon quality-control dataset. On 2,270 real images it reaches **AUC 0.82** (95% CI 0.76–0.87). No real image is used for training, model selection or threshold tuning.
+
+### How it works
+
+1. **Procedural generator** (`trace-v0/gen/citrus.py`, Blender as a Python module, Cycles on CPU, about 2 s per image).
+    - Lemons, oranges and mandarins with random size, shape, lumpiness, colour, peel pores and stem scars.
+    - Defects are drawn from parameters, so every label is exact: mould (grey-green or white, fuzzy), soft rot (brown, water-soaked), and minor marks on *both* grades, so that "any mark" can't be used as a shortcut.
+    - Random lighting (1–3 area lights at 3500–7000 K), camera height, tilt and lens, end-on and side views, and backgrounds.
+2. **Grader** (`trace-v0/train/grade.py`): an ImageNet-pretrained MobileNetV3-Large (timm), fine-tuned on 1,200 renders (half accept, half reject) at 160 px for 6 epochs. AdamW (learning rate 3e-4, weight decay 0.05) with a one-cycle schedule and binary cross-entropy, plus strong colour, blur and geometry augmentation. Three seeds are trained, and the final prediction averages their probabilities.
+3. **Zero-shot test** (`trace-v0/eval/`): 2,270 real lemon images of 35 fruits, 264 of them mouldy. Labels come from the dataset's own region annotations. Confidence intervals resample whole fruits, not images, because each fruit is photographed many times.
+
+### Results
+
+| Measure | Value |
+| --- | --- |
+| ROC AUC, 3-seed ensemble | **0.82** (95% CI 0.76–0.87) |
+| ROC AUC, single seeds | 0.85, 0.81, 0.77 |
+| At p = 0.5 | catches 89% of mouldy images, keeps 55% of clean ones (balanced accuracy 0.72) |
+| Cost of catching 90% of mould | 46% of clean lemons wrongly rejected |
+| Balanced accuracy on held-out *synthetic* images | about 0.97 |
+
+The drop from 0.97 on synthetic images to 0.72 on real ones is the **sim-to-real gap** this project exists to close.
+
+**What moved the number** (changes to the generator only; no real labels used):
+
+| Version | Change | Real AUC |
+| --- | --- | --- |
+| v1 | 300 renders, smooth idealised peel | 0.70 |
+| v2 | 1,200 renders, stem scars, peel pores, end-on views, lumpier shapes | 0.80 ± 0.06 per seed |
+| v3 | Defect always faces the camera (fixes label noise in "reject" renders) | **0.82** (ensemble) |
+
+Re-estimating BatchNorm statistics on unlabelled real images (AdaBN) was tried and dropped: it lowered AUC to 0.66.
+
+### Where it goes wrong: Grad-CAM error analysis
+
+`trace-v0/eval/error_analysis.py` takes the 30 most confident **false positives** (clean lemons scored p ≥ 0.995) and the 30 most confident **true positives**. It averages Grad-CAM heatmaps over the three seeds and compares where the attention falls with the dataset's region annotations. Each pair below is a photo and its heatmap; red is where the model looked.
+
+**Most confident true positives:** attention lands on the mould.
+
+![Grad-CAM, most confident true positives](trace-v0/docs/error_analysis/tp_top12_gradcam.jpg)
+
+**Most confident false positives:** attention lands on small dark spots on clean fruit.
+
+![Grad-CAM, most confident false positives](trace-v0/docs/error_analysis/fp_top12_gradcam.jpg)
+
+Full sheets of 30: [true positives](trace-v0/docs/error_analysis/tp_top30_gradcam_final_5x5.jpg), [false positives](trace-v0/docs/error_analysis/fp_top30_gradcam_final_5x5.jpg).
+
+What the heatmaps show:
+
+- **True positives are right for the right reason.** The attention peak falls inside the annotated mould in 97% of cases. But these are easy cases, with heavy mould from only 6 fruits.
+- **False positives fire on small dark point features:** the stylar-end pit, dried tips and brown specks. Regions annotated "dark style remains" get 7.8× more attention than their area would predict, and appear in 33% of the false positives against 20% of all clean images.
+- **The errors are concentrated:** 12 of the 30 false positives come from just 2 of the 35 fruits. One of them has dull, wrinkled, whitish skin that resembles early mould.
+- **Dark spots are not the main cause of the overall false-reject rate.** Removing dark-style-remains images from the clean set only moves AUC from 0.824 to 0.832. The bigger problem is calibration: clean images average p = 0.47, so many sit just under the 0.5 threshold.
+
+**What to change next:**
+- Add hard negatives to the generator: dark stylar pits, dried tips and dull skin on *clean* fruit.
+- Correct for the class-prior mismatch (50% reject in training against about 12% in the real set).
+- Confirm with the grader's end user whether dark style remains count as a reject under the retailer specification. The dataset notes that rot often starts there.
+
+### Limitations
+
+- Only 35 physical fruits, so the confidence intervals are wide.
+- Seed variance is real (AUC 0.77–0.85), and there is no real validation set to choose between seeds.
+- The false-reject rate is far too high for a packhouse.
+- One fruit per image on a black background: no detection, tracking or conveyor yet.
+
+Reproduce with `bash trace-v0/run_all.sh` (CPU only). More detail is in [`trace-v0/README.md`](trace-v0/README.md).
 
 ## Repository layout
 
@@ -84,7 +150,7 @@ dem/physics.py           contact model and time loop (Numba)
 dem/run_belt.py          inputs, checks, feeder run -> belt_run.npz
 dem/import_run.py        Blender script: keyframes the simulated fruit
 simulation/              rendered video, preview GIF and still frame
-trace-v0/                synthetic-data grader (phase 3, v0)
+trace-v0/                synthetic-data grader (phase 3, v0) and Grad-CAM error analysis
 ```
 ## Sources
 * Orange elastic properties: Namdari Gharaghani and Maghsoudi (2018), Free-fall analysis of orange fruit
