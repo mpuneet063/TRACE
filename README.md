@@ -113,13 +113,11 @@ Re-estimating BatchNorm statistics on unlabelled real images (AdaBN) was tried a
 
 **Most confident true positives:** attention lands on the mould.
 
-![Grad-CAM, most confident true positives](trace-v0/docs/error_analysis/tp_top12_gradcam.jpg)
+![Grad-CAM, most confident true positives](trace-v0/docs/tp_top12_gradcam.jpg)
 
-**Most confident false positives:** attention lands on small dark spots on clean fruit.
+![Grad-CAM, most confident false positives](trace-v0/docs/fp_top12_gradcam.jpg)
 
-![Grad-CAM, most confident false positives](trace-v0/docs/error_analysis/fp_top12_gradcam.jpg)
-
-Full sheets of 30: [true positives](trace-v0/docs/error_analysis/tp_top30_gradcam_final_5x5.jpg), [false positives](trace-v0/docs/error_analysis/fp_top30_gradcam_final_5x5.jpg).
+Full sheets of 30: [true positives](trace-v0/docs/tp_top30_gradcam_final_5x5.jpg), [false positives](trace-v0/docs/fp_top30_gradcam_final_5x5.jpg).
 
 What the heatmaps show:
 
